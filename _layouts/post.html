@@ -13,31 +13,84 @@ layout: default
         background-color: #333;
         background-image: url('{% if page.header-img %}{{ site.baseurl }}/{{ page.header-img }}{% endif %}')
     }
-   /****************************自定义样式***************************/
-	.sidebar-container h5 {
-	    color: #808080;
-	    padding-bottom: 0em;
-	}
-	.sidebar-container a {
-	    color: #615c5c!important;
-	}
-	.side-catalog .catalog-body .h3_nav, .side-catalog {
-	    margin-left: 14px;
-	    font-size: 12px;
-	}
-	.side-catalog .catalog-body .h4_nav, .side-catalog {
-	    margin-left: 16px;
-	    font-size: 12px;
-	}
-	.side-catalog .catalog-body .h5_nav, .side-catalog {
-	    margin-left: 18px;
-	    font-size: 12px;
-	}
-	.side-catalog .catalog-body .h6_nav, .side-catalog {
-	    margin-left: 20px;
-	    font-size: 12px;
-	}
-	 /****************************自定义样式***************************/
+
+    /**************************** 右侧边栏增量样式 ***************************/
+    @media (min-width: 1200px) {
+        .post-right-sidebar {
+            position: sticky;
+            top: 72px;
+            align-self: flex-start;
+            max-height: calc(100vh - 92px);
+            overflow-y: auto;
+        }
+    }
+
+    .post-right-sidebar h5 {
+        color: #64748b;
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        padding-bottom: 0;
+        margin-bottom: 10px;
+    }
+
+    .post-right-sidebar a {
+        color: #475569;
+        transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .post-right-sidebar a:hover {
+        color: #0f172a;
+        text-decoration: none;
+    }
+
+    /* 目录层级缩进（修复原逗号选择器误影响整个 .side-catalog 的问题） */
+    .post-right-sidebar .side-catalog .catalog-body {
+        font-size: 12px;
+        line-height: 1.6;
+    }
+    .post-right-sidebar .side-catalog .catalog-body .h3_nav {
+        margin-left: 12px;
+    }
+    .post-right-sidebar .side-catalog .catalog-body .h4_nav {
+        margin-left: 20px;
+    }
+    .post-right-sidebar .side-catalog .catalog-body .h5_nav {
+        margin-left: 28px;
+    }
+    .post-right-sidebar .side-catalog .catalog-body .h6_nav {
+        margin-left: 36px;
+    }
+
+    /* 标签云胶囊样式 */
+    .post-right-sidebar .tags a {
+        display: inline-block;
+        margin: 0 6px 8px 0;
+        padding: 3px 10px;
+        font-size: 12px;
+        line-height: 1.5;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background-color: #f8fafc;
+        color: #334155;
+    }
+
+    .post-right-sidebar .tags a:hover {
+        background-color: #eff6ff;
+        border-color: #93c5fd;
+        color: #1d4ed8;
+    }
+
+    /* 友情链接列表精简 */
+    .post-right-sidebar .sidebar-friends-box ul.list-inline li {
+        display: block;
+        margin: 0 0 6px 0;
+        padding: 0;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+    /**************************** 右侧边栏增量样式 ***************************/
+
     {% if page.header-mask %}
     header.intro-header .header-mask{
         width: 100%;
@@ -47,7 +100,8 @@ layout: default
     }
     {% endif %}
 </style>
-<header class="intro-header" >
+
+<header class="intro-header">
     <div class="header-mask"></div>
     <div class="container">
         <div class="row">
@@ -79,13 +133,13 @@ layout: default
     <div class="container">
         <div class="row">
 
-    <!-- Post Container -->
+            <!-- Post Container -->
             <div class="
                 col-lg-9 col-lg-offset-1
                 col-md-10 col-md-offset-1
                 post-container">
 
-				{{ content }}
+                {{ content }}
 
                 <hr>
                 <ul class="pager">
@@ -106,7 +160,6 @@ layout: default
                     </li>
                     {% endif %}
                 </ul>
-
 
                 {% if site.duoshuo_username %}
                 <!-- 多说评论框 start -->
@@ -130,56 +183,54 @@ layout: default
 
             </div>
 
-    <!-- Side Catalog Container -->
-        {% if page.catalog == null or page.catalog == true %}
+            <!-- Unified Right Sidebar: Catalog + Featured Tags + Friends -->
             <div class="
                 col-lg-2 col-lg-offset-0
-                visible-lg-block
-                sidebar-container
-                catalog-container">
-                <div class="side-catalog">
+                col-md-10 col-md-offset-1
+                sidebar-container post-right-sidebar">
+
+                {% if page.catalog == null or page.catalog == true %}
+                <div class="side-catalog visible-lg-block">
                     <hr class="hidden-sm hidden-xs">
                     <h5>
                         <a class="catalog-toggle" href="#">目录</a>
                     </h5>
                     <ul class="catalog-body"></ul>
                 </div>
-            </div>
-        {% endif %}
-
-    <!-- Sidebar Container -->
-            <div class="
-                col-lg-8 col-lg-offset-2
-                col-md-10 col-md-offset-1
-                sidebar-container">
+                {% endif %}
 
                 <!-- Featured Tags -->
                 {% if site.featured-tags %}
-                <section>
+                <section class="sidebar-tags-box">
                     <hr class="hidden-sm hidden-xs">
-                    <h5><a href="/tags/">{{ site.feature_tag_label }}</a></h5>
+                    <h5><a href="{{ site.baseurl }}/tags/">{{ site.feature_tag_label }}</a></h5>
                     <div class="tags">
-        				{% for tag in site.tags %}
+                        {% for tag in site.tags %}
                             {% if tag[1].size > site.featured-condition-size %}
-                				<a href="/tags/#{{ tag[0] }}" title="{{ tag[0] }}" rel="{{ tag[1].size }}">
+                                <a href="{{ site.baseurl }}/tags/#{{ tag[0] }}" title="{{ tag[0] }}" rel="{{ tag[1].size }}">
                                     {{ tag[0] }}
                                 </a>
                             {% endif %}
-        				{% endfor %}
-        			</div>
+                        {% endfor %}
+                    </div>
                 </section>
                 {% endif %}
 
                 <!-- Friends Blog -->
                 {% if site.friends %}
-                <hr>
-                <h5>友情连接</h5>
-                <ul class="list-inline">
-                    {% for friend in site.friends %}
-                        <li><a href="{{friend.href}}">{{friend.title}}</a></li>
-                    {% endfor %}
-                </ul>
+                <section class="sidebar-friends-box">
+                    <hr>
+                    <h5>友情链接</h5>
+                    <ul class="list-inline">
+                        {% for friend in site.friends %}
+                            <li>
+                                <a href="{{ friend.href }}" target="_blank" rel="noopener noreferrer">{{ friend.title }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </section>
                 {% endif %}
+
             </div>
         </div>
     </div>
@@ -189,10 +240,7 @@ layout: default
 {% if site.duoshuo_username %}
 <!-- 多说公共JS代码 start (一个网页只需插入一次) -->
 <script type="text/javascript">
-    // dynamic User by Hux
     var _user = '{{site.duoshuo_username}}';
-
-    // duoshuo comment query.
     var duoshuoQuery = {short_name: _user };
     (function() {
         var ds = document.createElement('script');
@@ -210,14 +258,13 @@ layout: default
 {% if site.disqus_username %}
 <!-- disqus 公共JS代码 start (一个网页只需插入一次) -->
 <script type="text/javascript">
-    /* * * CONFIGURATION VARIABLES * * */
     var disqus_shortname = "{{site.disqus_username}}";
     var disqus_identifier = "{{page.id}}";
-    var disqus_url = "{{site.url}}{{page.url}}";
+    var disqus_url = "{{site.url}}{{site.baseurl}}{{page.url}}";
 
     (function() {
         var dsq = document.createElement('script'); dsq.type = 'text/javascript'; dsq.async = true;
-        dsq.src = '//' + disqus_shortname + '.disqus.com/embed.js';
+        ds.src = '//' + disqus_shortname + '.disqus.com/embed.js';
         (document.getElementsByTagName('head')[0] || document.getElementsByTagName('body')[0]).appendChild(dsq);
     })();
 </script>
@@ -239,7 +286,7 @@ layout: default
 </script>
 <!-- anchor-js, Doc:http://bryanbraun.github.io/anchorjs/ -->
 <script>
-    async("https://cdn.bootcss.com/anchor-js/1.1.1/anchor.min.js",function(){
+    async("https://cdnjs.cloudflare.com/ajax/libs/anchor-js/5.0.0/anchor.min.js",function(){
         anchors.options = {
           visible: 'always',
           placement: 'right',
@@ -248,8 +295,6 @@ layout: default
         anchors.add().remove('.intro-header h1').remove('.subheading').remove('.sidebar-container h5');
     })
 </script>
-
-
 
 <style>
     /* place left on bigger screen */
