@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -39,7 +40,7 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            width: 340px;
+            width: 350px;
             max-height: calc(100% - 20px);
             background-color: #ffffff;
             border-radius: 6px;
@@ -155,7 +156,7 @@
         }
 
         .amap-trip-list .btn {
-            flex: 1;
+            flex: 1 1 22%;
             margin-right: 0 !important;
             padding: 4px 6px;
             font-size: 12px;
@@ -336,14 +337,14 @@
         .info {
             position: absolute;
             bottom: 20px;
-            left: 360px;
+            left: 370px;
             background: white;
             padding: 10px 12px;
             border-radius: 6px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
             z-index: 10;
             width: 380px;
-            max-width: calc(100% - 380px);
+            max-width: calc(100% - 390px);
         }
 
         .search-row {
@@ -435,18 +436,19 @@
             <div class="days-bar">
                 <span>目标旅游天数：</span>
                 <div class="days-control">
-                    <button class="days-btn" id="days-minus">-</button>
+                    <button class="days-btn" id="days-minus" type="button">-</button>
                     <input type="number" id="target-days" min="1" max="30" value="3">
-                    <button class="days-btn" id="days-plus">+</button>
+                    <button class="days-btn" id="days-plus" type="button">+</button>
                     <span>天</span>
                 </div>
             </div>
 
             <div class="input-item">
-                <button id="plan_trip" class="btn">规划行程</button>
-                <button id="export_trip_point" class="btn">导出行程</button>
-                <button id="clear_trip" class="btn btn-danger">清空</button>
-                <button id="toggle_trip_point" class="btn">收起</button>
+                <button id="plan_trip" class="btn" type="button">规划行程</button>
+                <button id="export_trip_point" class="btn" type="button">导出行程</button>
+                <button id="load_mock" class="btn" type="button">加载Mock</button>
+                <button id="clear_trip" class="btn btn-danger" type="button">清空</button>
+                <button id="toggle_trip_point" class="btn" type="button">收起</button>
             </div>
         </div>
 
@@ -465,7 +467,7 @@
     <div class="info">
         <div class="search-row">
             <input id="tipinput" type="text" placeholder="输入景点/城市名称搜索并加入行程...">
-            <button id="btn-search" class="btn" style="margin:0;">搜索</button>
+            <button id="btn-search" class="btn" type="button" style="margin:0;">搜索</button>
         </div>
         <div id="search-results"></div>
     </div>
@@ -477,6 +479,7 @@
     (function () {
         const STORAGE_KEY = 'diy_trip_destinations';
         const DAYS_KEY = 'diy_trip_days';
+        const MOCK_URL = 'https://raw.githubusercontent.com/ljee-hash/ljee-hash.github.io/refs/heads/master/map.mock.json';
 
         // 风险评估阈值配置（可按需修改）
         const MAX_PER_DAY = 3;      // 每天建议最多目的地数量
@@ -525,14 +528,12 @@
             localStorage.setItem(DAYS_KEY, String(targetDays));
         }
 
-        // 计算两个经纬度之间的直线距离（公里）
         function calcDistanceKm(p1, p2) {
             const lnglat1 = new AMap.LngLat(p1.lng, p1.lat);
             const lnglat2 = new AMap.LngLat(p2.lng, p2.lat);
             return lnglat1.distance(lnglat2) / 1000;
         }
 
-        // 评估每个目的地的风险
         function evaluateRisks() {
             const maxAllowed = targetDays * MAX_PER_DAY;
             const warnAllowed = targetDays * WARN_PER_DAY;
@@ -543,9 +544,8 @@
             tripList.forEach(function (item, idx) {
                 const dayNum = Math.floor(idx / MAX_PER_DAY) + 1;
                 const tags = [];
-                let level = 'ok'; // ok | warn | danger
+                let level = 'ok';
 
-                // 规则1：超出目标天数容量（超负荷）
                 if (idx >= maxAllowed) {
                     level = 'danger';
                     tags.push({ type: 'danger', text: `⚠ 超出${targetDays}天容量` });
@@ -554,7 +554,6 @@
                     tags.push({ type: 'danger', text: `⚠ 排到第${dayNum}天` });
                 }
 
-                // 规则2：与上一站距离过远（跨城/赶路风险）
                 if (idx > 0) {
                     const distKm = calcDistanceKm(tripList[idx - 1], item);
                     if (distKm >= LONG_DIST_KM) {
@@ -563,13 +562,17 @@
                     }
                 }
 
+                if (item.riskNote) {
+                    if (level !== 'danger') level = 'warn';
+                    tags.push({ type: 'warn', text: `📌 ${item.riskNote}` });
+                }
+
                 if (level === 'danger') dangerCount++;
                 else if (level === 'warn') warnCount++;
 
                 itemsMeta.push({ dayNum, level, tags });
             });
 
-            // 顶部摘要
             const $summary = $('#risk-summary');
             if (tripList.length === 0) {
                 $summary.hide();
@@ -577,11 +580,11 @@
                 $summary
                     .removeClass('level-ok level-warn')
                     .addClass('level-danger')
-                    .html(`<strong>风险提醒：</strong>共 ${tripList.length} 个地点，超出 ${targetDays} 天建议上限（${maxAllowed} 个），有 <strong>${dangerCount}</strong> 项超负荷` + (warnCount ? `、${warnCount} 项远距赶路` : '') + '。')
+                    .html(`<strong>风险提醒：</strong>共 ${tripList.length} 个地点，超出 ${targetDays} 天建议上限（${maxAllowed} 个），有 <strong>${dangerCount}</strong> 项超负荷` + (warnCount ? `、${warnCount} 项需注意` : '') + '。')
                     .show();
             } else if (warnCount > 0 || tripList.length > warnAllowed) {
                 const tips = [];
-                if (warnCount > 0) tips.push(`${warnCount} 处距离较远(≥${LONG_DIST_KM}km)`);
+                if (warnCount > 0) tips.push(`${warnCount} 项存在远距或备注风险`);
                 if (tripList.length > warnAllowed) tips.push(`节奏偏紧凑(建议≤${warnAllowed}个)`);
                 $summary
                     .removeClass('level-ok level-danger')
@@ -609,7 +612,7 @@
             markers = [];
 
             if (tripList.length === 0) {
-                $list.html('<li class="trip-empty">还没有选择目的地<br>请在下方搜索地点并点击「+ 加入」</li>');
+                $list.html('<li class="trip-empty">还没有选择目的地<br>请在下方搜索地点并点击「+ 加入」，或点击「加载Mock」</li>');
                 return;
             }
 
@@ -633,9 +636,9 @@
                             <div class="trip-tags">${tagsHtml}</div>
                         </div>
                         <div class="trip-item-actions">
-                            <button class="action-btn move-up" data-index="${idx}" title="上移">↑</button>
-                            <button class="action-btn move-down" data-index="${idx}" title="下移">↓</button>
-                            <button class="action-btn del" data-index="${idx}" title="移除">✕</button>
+                            <button class="action-btn move-up" data-index="${idx}" type="button" title="上移">↑</button>
+                            <button class="action-btn move-down" data-index="${idx}" type="button" title="下移">↓</button>
+                            <button class="action-btn del" data-index="${idx}" type="button" title="移除">✕</button>
                         </div>
                     </li>
                 `;
@@ -672,7 +675,8 @@
                 name: poi.name,
                 address: poi.address || '',
                 lng: poi.location.lng,
-                lat: poi.location.lat
+                lat: poi.location.lat,
+                riskNote: ''
             });
             saveTrips();
             renderTrips();
@@ -700,7 +704,7 @@
                                 <div class="search-item-name">${escapeHtml(poi.name)}</div>
                                 <div class="search-item-addr">${escapeHtml(poi.address || '')}</div>
                             </div>
-                            <button class="add-btn ${added ? 'added' : ''}" data-poi-idx="${i}" ${added ? 'disabled' : ''}>
+                            <button class="add-btn ${added ? 'added' : ''}" type="button" data-poi-idx="${i}" ${added ? 'disabled' : ''}>
                                 ${added ? '已加入' : '+ 加入'}
                             </button>
                         </div>
@@ -712,15 +716,97 @@
             });
         }
 
-        // 天数增减事件
+        function normalizeMockPayload(raw) {
+            const container = Array.isArray(raw)
+                ? { destinations: raw }
+                : (raw && typeof raw === 'object' ? raw : {});
+
+            const list =
+                container.destinations ||
+                container.items ||
+                container.pois ||
+                container.data ||
+                [];
+
+            const days = parseInt(
+                container.targetDays ?? container.target_days ?? container.days,
+                10
+            );
+
+            const destinations = (Array.isArray(list) ? list : [])
+                .map(function (item, idx) {
+                    const loc = item.location || {};
+                    const lng = Number(item.lng ?? item.lon ?? loc.lng ?? loc.lon);
+                    const lat = Number(item.lat ?? loc.lat);
+                    if (!item || !item.name || Number.isNaN(lng) || Number.isNaN(lat)) {
+                        return null;
+                    }
+                    return {
+                        id: String(item.id ?? ('mock_' + idx + '_' + item.name)),
+                        name: String(item.name),
+                        address: String(item.address ?? item.addr ?? ''),
+                        lng: lng,
+                        lat: lat,
+                        riskNote: item.riskNote ? String(item.riskNote) : ''
+                    };
+                })
+                .filter(Boolean);
+
+            return {
+                targetDays: (!Number.isNaN(days) && days >= 1) ? days : null,
+                destinations: destinations
+            };
+        }
+
+        async function fetchMockTrip(options = {}) {
+            const { overwrite = false, silent = false } = options;
+            try {
+                const sep = MOCK_URL.indexOf('?') === -1 ? '?' : '&';
+                const resp = await fetch(`${MOCK_URL}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+                if (!resp.ok) {
+                    throw new Error(`HTTP ${resp.status}`);
+                }
+                const json = await resp.json();
+                const parsed = normalizeMockPayload(json);
+
+                if (!parsed.destinations.length) {
+                    if (!silent) alert('Mock 数据为空或缺少有效的 name / lng / lat 字段');
+                    return;
+                }
+
+                if (!overwrite && tripList.length > 0) {
+                    return;
+                }
+
+                tripList = parsed.destinations;
+                saveTrips();
+
+                if (parsed.targetDays) {
+                    saveDays(parsed.targetDays);
+                }
+
+                renderTrips();
+                if (markers.length > 0) {
+                    map.setFitView(markers);
+                }
+            } catch (err) {
+                console.error('加载 Mock 失败:', err);
+                if (!silent) {
+                    alert(`加载 Mock 失败：${err.message}（请检查 JSON 格式或网络访问）`);
+                }
+            }
+        }
+
         $('#days-minus').on('click', function () {
             saveDays(targetDays - 1);
             renderTrips();
         });
+
         $('#days-plus').on('click', function () {
             saveDays(targetDays + 1);
             renderTrips();
         });
+
         $('#target-days').on('change', function () {
             saveDays($(this).val());
             renderTrips();
@@ -818,6 +904,13 @@
             URL.revokeObjectURL(url);
         });
 
+        $('#load_mock').on('click', function () {
+            if (tripList.length > 0 && !confirm('要用远程 map.mock.json 覆盖当前行程与天数设置吗？')) {
+                return;
+            }
+            fetchMockTrip({ overwrite: true, silent: false });
+        });
+
         $('#clear_trip').on('click', function () {
             if (tripList.length === 0) return;
             if (!confirm('确定要清空所有已选目的地吗？')) return;
@@ -837,9 +930,13 @@
         renderTrips();
         if (tripList.length > 0) {
             map.setFitView(markers);
+        } else {
+            fetchMockTrip({ overwrite: false, silent: true });
         }
     })();
 </script>
 
 </body>
 </html>
+
+```
