@@ -7,7 +7,6 @@
     <meta name="description" content="DIY我的行程规划工具">
     <title>DIY我的行程</title>
 
-    <!-- 高德官方Demo样式 -->
     <link rel="stylesheet" href="https://a.amap.com/jsapi_demos/static/demo-center/css/demo-center.css"/>
 
     <style>
@@ -40,7 +39,7 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            width: 320px;
+            width: 340px;
             max-height: calc(100% - 20px);
             background-color: #ffffff;
             border-radius: 6px;
@@ -73,6 +72,78 @@
             border-radius: 10px;
             font-size: 12px;
             font-weight: normal;
+        }
+
+        /* 天数设置栏 */
+        .days-bar {
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-weight: normal;
+            font-size: 12px;
+        }
+
+        .days-control {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .days-control input {
+            width: 46px;
+            height: 22px;
+            text-align: center;
+            border: none;
+            border-radius: 3px;
+            padding: 0;
+            margin: 0;
+            color: #333;
+        }
+
+        .days-btn {
+            width: 22px;
+            height: 22px;
+            border: none;
+            border-radius: 3px;
+            background: #0e5e86;
+            color: #fff;
+            cursor: pointer;
+            line-height: 22px;
+            text-align: center;
+            padding: 0;
+        }
+
+        .days-btn:hover {
+            background: #1479ab;
+        }
+
+        /* 风险摘要提示条 */
+        #risk-summary {
+            padding: 8px 12px;
+            font-size: 12px;
+            line-height: 1.5;
+            border-bottom: 1px solid #eee;
+            display: none;
+            flex-shrink: 0;
+        }
+
+        #risk-summary.level-ok {
+            background: #eef8f1;
+            color: #267a44;
+        }
+
+        #risk-summary.level-warn {
+            background: #fff8e6;
+            color: #b26a00;
+        }
+
+        #risk-summary.level-danger {
+            background: #fff0f0;
+            color: #c9302c;
         }
 
         .amap-trip-list .input-item {
@@ -125,12 +196,23 @@
             gap: 10px;
             padding: 10px 12px;
             border-bottom: 1px solid #f0f0f0;
+            border-left: 4px solid transparent;
             cursor: pointer;
             transition: background 0.15s;
         }
 
         .trip-item:hover {
             background: #f5f9fc;
+        }
+
+        .trip-item.risk-danger {
+            border-left-color: #d9534f;
+            background: #fff9f9;
+        }
+
+        .trip-item.risk-warn {
+            border-left-color: #f0ad4e;
+            background: #fffdf5;
         }
 
         .trip-item-index {
@@ -146,6 +228,14 @@
             justify-content: center;
             flex-shrink: 0;
             margin-top: 2px;
+        }
+
+        .trip-item.risk-danger .trip-item-index {
+            background: #d9534f;
+        }
+
+        .trip-item.risk-warn .trip-item-index {
+            background: #f0ad4e;
         }
 
         .trip-item-info {
@@ -166,6 +256,39 @@
             font-size: 12px;
             line-height: 1.4;
             word-break: break-all;
+        }
+
+        .trip-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 5px;
+        }
+
+        .risk-tag {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .risk-tag.day-tag {
+            background: #eef4f8;
+            color: #0e5e86;
+            font-weight: normal;
+        }
+
+        .risk-tag.danger {
+            background: #fde8e8;
+            color: #c9302c;
+            border: 1px solid #f5c2c2;
+        }
+
+        .risk-tag.warn {
+            background: #fef3cd;
+            color: #9c6500;
+            border: 1px solid #fae094;
         }
 
         .trip-item-actions {
@@ -213,14 +336,14 @@
         .info {
             position: absolute;
             bottom: 20px;
-            left: 340px;
+            left: 360px;
             background: white;
             padding: 10px 12px;
             border-radius: 6px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
             z-index: 10;
             width: 380px;
-            max-width: calc(100% - 360px);
+            max-width: calc(100% - 380px);
         }
 
         .search-row {
@@ -234,7 +357,6 @@
             margin-bottom: 0;
         }
 
-        /* 搜索结果下拉列表 */
         #search-results {
             max-height: 220px;
             overflow-y: auto;
@@ -291,7 +413,6 @@
             cursor: default;
         }
 
-        /* 隐藏高德Logo与版权 */
         .amap-logo, .amap-copyright {
             display: none !important;
         }
@@ -300,7 +421,6 @@
 <body>
 
 <div id="wrap">
-    <!-- 地图容器 -->
     <div id="mapContainer"></div>
 
     <!-- 左侧：本次行程列表面板 -->
@@ -310,6 +430,18 @@
                 <span>本次行程列表</span>
                 <span class="trip-count-badge" id="trip-count">0 个目的地</span>
             </div>
+
+            <!-- 目标旅游天数设置 -->
+            <div class="days-bar">
+                <span>目标旅游天数：</span>
+                <div class="days-control">
+                    <button class="days-btn" id="days-minus">-</button>
+                    <input type="number" id="target-days" min="1" max="30" value="3">
+                    <button class="days-btn" id="days-plus">+</button>
+                    <span>天</span>
+                </div>
+            </div>
+
             <div class="input-item">
                 <button id="plan_trip" class="btn">规划行程</button>
                 <button id="export_trip_point" class="btn">导出行程</button>
@@ -317,10 +449,12 @@
                 <button id="toggle_trip_point" class="btn">收起</button>
             </div>
         </div>
+
+        <!-- 风险评估摘要 -->
+        <div id="risk-summary"></div>
+
         <div class="trip-list-scroll" id="trip-list-wrapper">
-            <ul class="amap-trip-content" id="trip-list">
-                <!-- 动态渲染 -->
-            </ul>
+            <ul class="amap-trip-content" id="trip-list"></ul>
         </div>
     </aside>
 
@@ -342,8 +476,13 @@
 <script>
     (function () {
         const STORAGE_KEY = 'diy_trip_destinations';
+        const DAYS_KEY = 'diy_trip_days';
 
-        // 1. 初始化地图
+        // 风险评估阈值配置（可按需修改）
+        const MAX_PER_DAY = 3;      // 每天建议最多目的地数量
+        const WARN_PER_DAY = 2;     // 每天超过此数量提示紧凑
+        const LONG_DIST_KM = 50;    // 相邻两地超过 50km 标记赶路风险
+
         const map = new AMap.Map('mapContainer', {
             resizeEnable: true,
             zoom: 11,
@@ -358,14 +497,15 @@
 
         let markers = [];
         let tripList = loadTrips();
+        let targetDays = loadDays();
 
-        // 2. localStorage 读写
+        $('#target-days').val(targetDays);
+
         function loadTrips() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 return raw ? JSON.parse(raw) : [];
             } catch (e) {
-                console.error('读取 localStorage 失败:', e);
                 return [];
             }
         }
@@ -374,12 +514,97 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(tripList));
         }
 
-        // 3. 渲染左侧行程列表 + 地图标记
+        function loadDays() {
+            const raw = parseInt(localStorage.getItem(DAYS_KEY), 10);
+            return (isNaN(raw) || raw < 1) ? 3 : raw;
+        }
+
+        function saveDays(days) {
+            targetDays = Math.max(1, Math.min(30, parseInt(days, 10) || 1));
+            $('#target-days').val(targetDays);
+            localStorage.setItem(DAYS_KEY, String(targetDays));
+        }
+
+        // 计算两个经纬度之间的直线距离（公里）
+        function calcDistanceKm(p1, p2) {
+            const lnglat1 = new AMap.LngLat(p1.lng, p1.lat);
+            const lnglat2 = new AMap.LngLat(p2.lng, p2.lat);
+            return lnglat1.distance(lnglat2) / 1000;
+        }
+
+        // 评估每个目的地的风险
+        function evaluateRisks() {
+            const maxAllowed = targetDays * MAX_PER_DAY;
+            const warnAllowed = targetDays * WARN_PER_DAY;
+            const itemsMeta = [];
+            let dangerCount = 0;
+            let warnCount = 0;
+
+            tripList.forEach(function (item, idx) {
+                const dayNum = Math.floor(idx / MAX_PER_DAY) + 1;
+                const tags = [];
+                let level = 'ok'; // ok | warn | danger
+
+                // 规则1：超出目标天数容量（超负荷）
+                if (idx >= maxAllowed) {
+                    level = 'danger';
+                    tags.push({ type: 'danger', text: `⚠ 超出${targetDays}天容量` });
+                } else if (dayNum > targetDays) {
+                    level = 'danger';
+                    tags.push({ type: 'danger', text: `⚠ 排到第${dayNum}天` });
+                }
+
+                // 规则2：与上一站距离过远（跨城/赶路风险）
+                if (idx > 0) {
+                    const distKm = calcDistanceKm(tripList[idx - 1], item);
+                    if (distKm >= LONG_DIST_KM) {
+                        if (level !== 'danger') level = 'warn';
+                        tags.push({ type: 'warn', text: `🚗 距上站${Math.round(distKm)}km` });
+                    }
+                }
+
+                if (level === 'danger') dangerCount++;
+                else if (level === 'warn') warnCount++;
+
+                itemsMeta.push({ dayNum, level, tags });
+            });
+
+            // 顶部摘要
+            const $summary = $('#risk-summary');
+            if (tripList.length === 0) {
+                $summary.hide();
+            } else if (dangerCount > 0) {
+                $summary
+                    .removeClass('level-ok level-warn')
+                    .addClass('level-danger')
+                    .html(`<strong>风险提醒：</strong>共 ${tripList.length} 个地点，超出 ${targetDays} 天建议上限（${maxAllowed} 个），有 <strong>${dangerCount}</strong> 项超负荷` + (warnCount ? `、${warnCount} 项远距赶路` : '') + '。')
+                    .show();
+            } else if (warnCount > 0 || tripList.length > warnAllowed) {
+                const tips = [];
+                if (warnCount > 0) tips.push(`${warnCount} 处距离较远(≥${LONG_DIST_KM}km)`);
+                if (tripList.length > warnAllowed) tips.push(`节奏偏紧凑(建议≤${warnAllowed}个)`);
+                $summary
+                    .removeClass('level-ok level-danger')
+                    .addClass('level-warn')
+                    .html(`<strong>节奏提示：</strong>${tips.join('，')}，请合理安排时间。`)
+                    .show();
+            } else {
+                $summary
+                    .removeClass('level-warn level-danger')
+                    .addClass('level-ok')
+                    .html(`<strong>行程舒适：</strong>${targetDays} 天安排 ${tripList.length} 个地点，时间充裕无明显风险。`)
+                    .show();
+            }
+
+            return itemsMeta;
+        }
+
         function renderTrips() {
             const $list = $('#trip-list');
             $('#trip-count').text(tripList.length + ' 个目的地');
 
-            // 清除旧标记
+            const metaList = evaluateRisks();
+
             map.remove(markers);
             markers = [];
 
@@ -390,12 +615,22 @@
 
             let html = '';
             tripList.forEach(function (item, idx) {
+                const meta = metaList[idx];
+                const riskClass = meta.level === 'danger' ? 'risk-danger' : (meta.level === 'warn' ? 'risk-warn' : '');
+                const labelBg = meta.level === 'danger' ? '#d9534f' : (meta.level === 'warn' ? '#f0ad4e' : '#0e5e86');
+
+                let tagsHtml = `<span class="risk-tag day-tag">建议 Day ${meta.dayNum}</span>`;
+                meta.tags.forEach(function (t) {
+                    tagsHtml += `<span class="risk-tag ${t.type}">${escapeHtml(t.text)}</span>`;
+                });
+
                 html += `
-                    <li class="trip-item" data-index="${idx}">
+                    <li class="trip-item ${riskClass}" data-index="${idx}">
                         <div class="trip-item-index">${idx + 1}</div>
                         <div class="trip-item-info">
                             <div class="trip-item-name">${escapeHtml(item.name)}</div>
                             <div class="trip-item-addr">${escapeHtml(item.address || '暂无详细地址')}</div>
+                            <div class="trip-tags">${tagsHtml}</div>
                         </div>
                         <div class="trip-item-actions">
                             <button class="action-btn move-up" data-index="${idx}" title="上移">↑</button>
@@ -409,7 +644,7 @@
                     position: [item.lng, item.lat],
                     title: (idx + 1) + '. ' + item.name,
                     label: {
-                        content: `<div style="background:#0e5e86;color:#fff;padding:2px 6px;border-radius:3px;font-size:12px;">${idx + 1}. ${escapeHtml(item.name)}</div>`,
+                        content: `<div style="background:${labelBg};color:#fff;padding:2px 6px;border-radius:3px;font-size:12px;">${idx + 1}. ${escapeHtml(item.name)}</div>`,
                         offset: new AMap.Pixel(12, -10)
                     }
                 });
@@ -430,7 +665,6 @@
             return tripList.some(function (t) { return t.id === id; });
         }
 
-        // 4. 添加目的地并保存到 localStorage
         function addTrip(poi) {
             if (isAdded(poi.id)) return;
             tripList.push({
@@ -445,7 +679,6 @@
             map.setCenter([poi.location.lng, poi.location.lat]);
         }
 
-        // 5. 搜索地点
         function doSearch(keyword) {
             const kw = $.trim(keyword);
             if (!kw) return;
@@ -479,6 +712,20 @@
             });
         }
 
+        // 天数增减事件
+        $('#days-minus').on('click', function () {
+            saveDays(targetDays - 1);
+            renderTrips();
+        });
+        $('#days-plus').on('click', function () {
+            saveDays(targetDays + 1);
+            renderTrips();
+        });
+        $('#target-days').on('change', function () {
+            saveDays($(this).val());
+            renderTrips();
+        });
+
         $('#btn-search').on('click', function () {
             doSearch($('#tipinput').val());
         });
@@ -487,7 +734,6 @@
             if (e.keyCode === 13) doSearch($(this).val());
         });
 
-        // 点击「+ 加入」
         $('#search-results').on('click', '.add-btn', function () {
             const idx = $(this).data('poi-idx');
             const pois = $('#search-results').data('pois') || [];
@@ -497,7 +743,6 @@
             $(this).addClass('added').prop('disabled', true).text('已加入');
         });
 
-        // 6. 列表交互：点击定位 / 上下移动 / 删除
         $('#trip-list').on('click', '.trip-item', function (e) {
             if ($(e.target).hasClass('action-btn')) return;
             const idx = $(this).data('index');
@@ -537,7 +782,6 @@
             renderTrips();
         });
 
-        // 7. 顶部按钮：规划 / 导出 / 清空 / 收起
         $('#plan_trip').on('click', function () {
             if (tripList.length < 2) {
                 alert('请至少选择 2 个目的地后再规划行程');
@@ -561,11 +805,15 @@
                 alert('当前没有可导出的目的地');
                 return;
             }
-            const blob = new Blob([JSON.stringify(tripList, null, 2)], { type: 'application/json' });
+            const exportData = {
+                targetDays: targetDays,
+                destinations: tripList
+            };
+            const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'my_trip.json';
+            a.download = `my_trip_${targetDays}days.json`;
             a.click();
             URL.revokeObjectURL(url);
         });
@@ -586,7 +834,6 @@
             $(this).text($(this).text() === '收起' ? '展开' : '收起');
         });
 
-        // 初始化渲染
         renderTrips();
         if (tripList.length > 0) {
             map.setFitView(markers);
