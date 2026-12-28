@@ -6,10 +6,10 @@
     <meta name="keywords" content="DIY我的行程">
     <meta name="description" content="DIY我的行程规划工具">
     <title>DIY我的行程</title>
-    
-    <!-- 引入高德官方Demo样式与现代UI基础 -->
+
+    <!-- 高德官方Demo样式 -->
     <link rel="stylesheet" href="https://a.amap.com/jsapi_demos/static/demo-center/css/demo-center.css"/>
-    
+
     <style>
         * {
             box-sizing: border-box;
@@ -24,14 +24,12 @@
             overflow: hidden;
         }
 
-        /* 整体布局容器 */
         #wrap {
             position: relative;
             width: 100%;
             height: 100%;
         }
 
-        /* 地图容器占满全屏 */
         #mapContainer {
             width: 100%;
             height: 100%;
@@ -42,35 +40,159 @@
             position: absolute;
             top: 10px;
             left: 10px;
-            width: 300px;
+            width: 320px;
             max-height: calc(100% - 20px);
             background-color: #ffffff;
             border-radius: 6px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
             z-index: 10;
         }
 
         .amap-trip-list {
             background: #403939;
             color: #ffffff;
-            padding: 10px;
+            padding: 12px;
             font-weight: bold;
             border-top-left-radius: 6px;
             border-top-right-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .trip-header-title {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 15px;
+        }
+
+        .trip-count-badge {
+            background: #0e5e86;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: normal;
         }
 
         .amap-trip-list .input-item {
-            margin-top: 8px;
+            margin-top: 10px;
             margin-bottom: 0;
             display: flex;
-            gap: 8px;
+            gap: 6px;
             flex-wrap: wrap;
         }
 
         .amap-trip-list .btn {
             flex: 1;
             margin-right: 0 !important;
+            padding: 4px 6px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            border-color: #d9534f;
+            color: #d9534f;
+        }
+
+        .btn-danger:hover {
+            background: #d9534f;
+            color: #fff;
+        }
+
+        /* 行程列表滚动区 */
+        .trip-list-scroll {
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .trip-empty {
+            padding: 28px 16px;
+            text-align: center;
+            color: #999;
+            line-height: 1.6;
+        }
+
+        .amap-trip-content {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        .trip-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 10px 12px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .trip-item:hover {
+            background: #f5f9fc;
+        }
+
+        .trip-item-index {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #0e5e86;
+            color: #fff;
+            font-size: 12px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .trip-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .trip-item-name {
+            font-weight: bold;
+            color: #222;
+            font-size: 13px;
+            margin-bottom: 3px;
+            word-break: break-all;
+        }
+
+        .trip-item-addr {
+            color: #777;
+            font-size: 12px;
+            line-height: 1.4;
+            word-break: break-all;
+        }
+
+        .trip-item-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .action-btn {
+            border: 1px solid #ddd;
+            background: #fff;
+            color: #555;
+            border-radius: 3px;
+            padding: 1px 6px;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .action-btn:hover {
+            border-color: #0e5e86;
+            color: #0e5e86;
+        }
+
+        .action-btn.del:hover {
+            border-color: #d9534f;
+            color: #d9534f;
         }
 
         /* 右侧路线规划面板 */
@@ -87,46 +209,91 @@
             z-index: 10;
         }
 
-        /* 搜索及天气浮窗 */
+        /* 底部搜索浮窗 */
         .info {
             position: absolute;
             bottom: 20px;
-            left: 330px;
+            left: 340px;
             background: white;
-            padding: 10px;
+            padding: 10px 12px;
             border-radius: 6px;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
             z-index: 10;
-            max-width: 350px;
+            width: 380px;
+            max-width: calc(100% - 360px);
         }
 
-        /* 行程POI交互样式 */
-        .amap_lib_placeSearch .poibox.select, 
-        .amap_lib_placeSearch .poibox.hover, 
-        .amap_lib_placeSearch .poibox:hover {
-            background: #0e5e86;
-            color: white;
-        }
-
-        .poi-input-item {
-            position: relative;
+        .search-row {
             display: flex;
-            flex-wrap: wrap;
+            gap: 6px;
             align-items: center;
-            width: 100%;
         }
 
-        .poi-input-item .poi-del {
-            float: right;
+        .search-row input {
+            flex: 1;
+            margin-bottom: 0;
         }
 
-        /* 隐藏高德Logo与版权（按需） */
+        /* 搜索结果下拉列表 */
+        #search-results {
+            max-height: 220px;
+            overflow-y: auto;
+            margin-top: 8px;
+            border-top: 1px solid #eee;
+            display: none;
+        }
+
+        .search-item {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f2f2f2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .search-item:hover {
+            background: #f5f9fc;
+        }
+
+        .search-item-text {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .search-item-name {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .search-item-addr {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .add-btn {
+            background: #0e5e86;
+            color: #fff;
+            border: none;
+            border-radius: 4px;
+            padding: 4px 10px;
+            font-size: 12px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .add-btn:hover {
+            background: #094563;
+        }
+
+        .add-btn.added {
+            background: #999;
+            cursor: default;
+        }
+
+        /* 隐藏高德Logo与版权 */
         .amap-logo, .amap-copyright {
             display: none !important;
-        }
-
-        .amap-adcombo-close {
-            background-color: #3f51b5;
         }
     </style>
 </head>
@@ -139,46 +306,293 @@
     <!-- 左侧：本次行程列表面板 -->
     <aside id="left-panel">
         <div class="amap-trip-list">
-            本次行程列表
+            <div class="trip-header-title">
+                <span>本次行程列表</span>
+                <span class="trip-count-badge" id="trip-count">0 个目的地</span>
+            </div>
             <div class="input-item">
                 <button id="plan_trip" class="btn">规划行程</button>
                 <button id="export_trip_point" class="btn">导出行程</button>
-                <button id="toggle_trip_point" class="btn">收起行程</button>
+                <button id="clear_trip" class="btn btn-danger">清空</button>
+                <button id="toggle_trip_point" class="btn">收起</button>
             </div>
         </div>
-        <div class="amap_lib_placeSearch">
-            <div class="amap_lib_placeSearch_list">
-                <ul class="amap_lib_placeSearch_ul amap-trip-content" style="list-style: none; padding: 0; margin: 0;">
-                    <!-- 动态加载的行程POI列表会在这里渲染 -->
-                </ul>
-            </div>
+        <div class="trip-list-scroll" id="trip-list-wrapper">
+            <ul class="amap-trip-content" id="trip-list">
+                <!-- 动态渲染 -->
+            </ul>
         </div>
     </aside>
 
-    <!-- 右侧：高德路线规划结果面板 -->
+    <!-- 右侧：路线规划结果面板 -->
     <div id="panel"></div>
 
-    <!-- 底部：搜索框与提示/天气信息 -->
+    <!-- 底部：搜索框与结果 -->
     <div class="info">
-        <div class="info2" id="text">
-            <h4 id="forecast-title" style="margin: 0 0 5px 0;"></h4>
-            <hr style="border: 0; border-top: 1px solid #eee; margin: 5px 0;">
-            <p id="forecast" style="margin: 0;"></p>
+        <div class="search-row">
+            <input id="tipinput" type="text" placeholder="输入景点/城市名称搜索并加入行程...">
+            <button id="btn-search" class="btn" style="margin:0;">搜索</button>
         </div>
-        <div class="input-item" style="margin-top: 10px;">
-            <div class="input-item-prepend">
-                <span class="input-item-text" style="width: 7rem;">请输入关键字</span>
-            </div>
-            <input id="tipinput" type="text" placeholder="搜索地点...">
-        </div>
+        <div id="search-results"></div>
     </div>
 </div>
 
-<!-- 脚本引入：建议后续将 jQuery 升级到现代版本或原生 JS -->
 <script src="https://apps.bdimg.com/libs/jquery/2.1.1/jquery.min.js"></script>
-<!-- 高德地图 JSAPI (维持原版本引用，若后续需要可升级为 v2.0) -->
-<script src="https://webapi.amap.com/maps?v=1.3&key=8325164e247e15eea68b59e89200988b"></script>
-<script src="js/roadplan.js" type="text/javascript"></script>
+<script src="https://webapi.amap.com/maps?v=1.3&key=8325164e247e15eea68b59e89200988b&plugin=AMap.Autocomplete,AMap.PlaceSearch,AMap.Driving"></script>
+<script>
+    (function () {
+        const STORAGE_KEY = 'diy_trip_destinations';
+
+        // 1. 初始化地图
+        const map = new AMap.Map('mapContainer', {
+            resizeEnable: true,
+            zoom: 11,
+            center: [116.397428, 39.90923]
+        });
+
+        const placeSearch = new AMap.PlaceSearch({ pageSize: 8 });
+        const driving = new AMap.Driving({
+            map: map,
+            panel: 'panel'
+        });
+
+        let markers = [];
+        let tripList = loadTrips();
+
+        // 2. localStorage 读写
+        function loadTrips() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : [];
+            } catch (e) {
+                console.error('读取 localStorage 失败:', e);
+                return [];
+            }
+        }
+
+        function saveTrips() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(tripList));
+        }
+
+        // 3. 渲染左侧行程列表 + 地图标记
+        function renderTrips() {
+            const $list = $('#trip-list');
+            $('#trip-count').text(tripList.length + ' 个目的地');
+
+            // 清除旧标记
+            map.remove(markers);
+            markers = [];
+
+            if (tripList.length === 0) {
+                $list.html('<li class="trip-empty">还没有选择目的地<br>请在下方搜索地点并点击「+ 加入」</li>');
+                return;
+            }
+
+            let html = '';
+            tripList.forEach(function (item, idx) {
+                html += `
+                    <li class="trip-item" data-index="${idx}">
+                        <div class="trip-item-index">${idx + 1}</div>
+                        <div class="trip-item-info">
+                            <div class="trip-item-name">${escapeHtml(item.name)}</div>
+                            <div class="trip-item-addr">${escapeHtml(item.address || '暂无详细地址')}</div>
+                        </div>
+                        <div class="trip-item-actions">
+                            <button class="action-btn move-up" data-index="${idx}" title="上移">↑</button>
+                            <button class="action-btn move-down" data-index="${idx}" title="下移">↓</button>
+                            <button class="action-btn del" data-index="${idx}" title="移除">✕</button>
+                        </div>
+                    </li>
+                `;
+
+                const marker = new AMap.Marker({
+                    position: [item.lng, item.lat],
+                    title: (idx + 1) + '. ' + item.name,
+                    label: {
+                        content: `<div style="background:#0e5e86;color:#fff;padding:2px 6px;border-radius:3px;font-size:12px;">${idx + 1}. ${escapeHtml(item.name)}</div>`,
+                        offset: new AMap.Pixel(12, -10)
+                    }
+                });
+                marker.setMap(map);
+                markers.push(marker);
+            });
+
+            $list.html(html);
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, function (s) {
+                return ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' })[s];
+            });
+        }
+
+        function isAdded(id) {
+            return tripList.some(function (t) { return t.id === id; });
+        }
+
+        // 4. 添加目的地并保存到 localStorage
+        function addTrip(poi) {
+            if (isAdded(poi.id)) return;
+            tripList.push({
+                id: poi.id,
+                name: poi.name,
+                address: poi.address || '',
+                lng: poi.location.lng,
+                lat: poi.location.lat
+            });
+            saveTrips();
+            renderTrips();
+            map.setCenter([poi.location.lng, poi.location.lat]);
+        }
+
+        // 5. 搜索地点
+        function doSearch(keyword) {
+            const kw = $.trim(keyword);
+            if (!kw) return;
+
+            placeSearch.search(kw, function (status, result) {
+                const $res = $('#search-results');
+                if (status !== 'complete' || !result.poiList || !result.poiList.pois.length) {
+                    $res.html('<div style="padding:10px;color:#888;text-align:center;">未找到相关地点</div>').show();
+                    return;
+                }
+
+                const pois = result.poiList.pois;
+                let html = '';
+                pois.forEach(function (poi, i) {
+                    const added = isAdded(poi.id);
+                    html += `
+                        <div class="search-item">
+                            <div class="search-item-text">
+                                <div class="search-item-name">${escapeHtml(poi.name)}</div>
+                                <div class="search-item-addr">${escapeHtml(poi.address || '')}</div>
+                            </div>
+                            <button class="add-btn ${added ? 'added' : ''}" data-poi-idx="${i}" ${added ? 'disabled' : ''}>
+                                ${added ? '已加入' : '+ 加入'}
+                            </button>
+                        </div>
+                    `;
+                });
+
+                $res.html(html).show();
+                $res.data('pois', pois);
+            });
+        }
+
+        $('#btn-search').on('click', function () {
+            doSearch($('#tipinput').val());
+        });
+
+        $('#tipinput').on('keydown', function (e) {
+            if (e.keyCode === 13) doSearch($(this).val());
+        });
+
+        // 点击「+ 加入」
+        $('#search-results').on('click', '.add-btn', function () {
+            const idx = $(this).data('poi-idx');
+            const pois = $('#search-results').data('pois') || [];
+            const poi = pois[idx];
+            if (!poi) return;
+            addTrip(poi);
+            $(this).addClass('added').prop('disabled', true).text('已加入');
+        });
+
+        // 6. 列表交互：点击定位 / 上下移动 / 删除
+        $('#trip-list').on('click', '.trip-item', function (e) {
+            if ($(e.target).hasClass('action-btn')) return;
+            const idx = $(this).data('index');
+            const item = tripList[idx];
+            if (item) {
+                map.setZoomAndCenter(14, [item.lng, item.lat]);
+            }
+        });
+
+        $('#trip-list').on('click', '.move-up', function (e) {
+            e.stopPropagation();
+            const idx = $(this).data('index');
+            if (idx <= 0) return;
+            const temp = tripList[idx - 1];
+            tripList[idx - 1] = tripList[idx];
+            tripList[idx] = temp;
+            saveTrips();
+            renderTrips();
+        });
+
+        $('#trip-list').on('click', '.move-down', function (e) {
+            e.stopPropagation();
+            const idx = $(this).data('index');
+            if (idx >= tripList.length - 1) return;
+            const temp = tripList[idx + 1];
+            tripList[idx + 1] = tripList[idx];
+            tripList[idx] = temp;
+            saveTrips();
+            renderTrips();
+        });
+
+        $('#trip-list').on('click', '.del', function (e) {
+            e.stopPropagation();
+            const idx = $(this).data('index');
+            tripList.splice(idx, 1);
+            saveTrips();
+            renderTrips();
+        });
+
+        // 7. 顶部按钮：规划 / 导出 / 清空 / 收起
+        $('#plan_trip').on('click', function () {
+            if (tripList.length < 2) {
+                alert('请至少选择 2 个目的地后再规划行程');
+                return;
+            }
+            const start = tripList[0];
+            const end = tripList[tripList.length - 1];
+            const waypoints = tripList.slice(1, -1).map(function (t) {
+                return [t.lng, t.lat];
+            });
+
+            driving.search(
+                [start.lng, start.lat],
+                [end.lng, end.lat],
+                { waypoints: waypoints }
+            );
+        });
+
+        $('#export_trip_point').on('click', function () {
+            if (tripList.length === 0) {
+                alert('当前没有可导出的目的地');
+                return;
+            }
+            const blob = new Blob([JSON.stringify(tripList, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'my_trip.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        $('#clear_trip').on('click', function () {
+            if (tripList.length === 0) return;
+            if (!confirm('确定要清空所有已选目的地吗？')) return;
+            tripList = [];
+            saveTrips();
+            driving.clear();
+            $('#panel').empty();
+            renderTrips();
+        });
+
+        $('#toggle_trip_point').on('click', function () {
+            const $wrap = $('#trip-list-wrapper');
+            $wrap.slideToggle(180);
+            $(this).text($(this).text() === '收起' ? '展开' : '收起');
+        });
+
+        // 初始化渲染
+        renderTrips();
+        if (tripList.length > 0) {
+            map.setFitView(markers);
+        }
+    })();
+</script>
 
 </body>
 </html>
